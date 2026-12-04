@@ -51,10 +51,18 @@ class TestConnectionsViews(TestCase):
     def pick(self, client, words):
         return client.post(self.pick_url, {'words': words}, format='json')
 
+    def test_game_has_four_dummy_words_outside_the_groups(self):
+        self.client.get(reverse('connections-state'))
+        game = ConnectionsGame.objects.get(is_finished=False)
+        puzzle_words = {w for g in game.groups for w in g['words']}
+        self.assertEqual(len(puzzle_words), 16)
+        self.assertEqual(len(set(game.words_order)), 20)
+        self.assertTrue(puzzle_words <= set(game.words_order))
+
     def test_state_hides_the_groups(self):
         response = self.client.get(reverse('connections-state'))
         data = response.json()
-        self.assertEqual(len(data['words']), 16)
+        self.assertEqual(len(data['words']), 20)
         self.assertEqual(data['solved'], [])
         self.assertNotIn('groups', data)
 
