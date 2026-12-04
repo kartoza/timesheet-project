@@ -1,7 +1,7 @@
-authlib==1.6.12
+authlib==1.9.1
 cryptography==50.0.0
 asgiref==3.8.1
-certifi==2024.7.4
+certifi==2026.10.18
 charset-normalizer==2.0.12
 coverage==6.3.2
 Django>=5.2.15
@@ -27,7 +27,7 @@ beautifulsoup4==4.13.3
 drf-spectacular==0.27.2
 feedparser==6.0.11
 pyjwt==2.15.0
-nltk==3.10.3
+nltk==3.10.4
 msgpack==1.2.1
 idna==3.15
 marshmallow==4.1.2
