@@ -25,9 +25,9 @@
       "name": "Planner.34ecde9632161333f422.js",
       "path": "/Users/user/Documents/Kartoza/timesheet-project/dashboard/assets/webpack_bundles/Planner.34ecde9632161333f422.js"
     },
-    "PMODashboard.91d48ea8e4da61b2d463.js": {
-      "name": "PMODashboard.91d48ea8e4da61b2d463.js",
-      "path": "/Users/user/Documents/Kartoza/timesheet-project/dashboard/assets/webpack_bundles/PMODashboard.91d48ea8e4da61b2d463.js"
+    "PMODashboard.02f7650a05087751db7a.js": {
+      "name": "PMODashboard.02f7650a05087751db7a.js",
+      "path": "/Users/user/Documents/Kartoza/timesheet-project/dashboard/assets/webpack_bundles/PMODashboard.02f7650a05087751db7a.js"
     },
     "998.59e993aa08110e857b53.js": {
       "name": "998.59e993aa08110e857b53.js",
@@ -265,9 +265,9 @@
       "name": "EmployeeInsight.64e68aff9411f10ae43f.js.LICENSE.txt",
       "path": "/Users/user/Documents/Kartoza/timesheet-project/dashboard/assets/webpack_bundles/EmployeeInsight.64e68aff9411f10ae43f.js.LICENSE.txt"
     },
-    "PMODashboard.91d48ea8e4da61b2d463.js.LICENSE.txt": {
-      "name": "PMODashboard.91d48ea8e4da61b2d463.js.LICENSE.txt",
-      "path": "/Users/user/Documents/Kartoza/timesheet-project/dashboard/assets/webpack_bundles/PMODashboard.91d48ea8e4da61b2d463.js.LICENSE.txt"
+    "PMODashboard.02f7650a05087751db7a.js.LICENSE.txt": {
+      "name": "PMODashboard.02f7650a05087751db7a.js.LICENSE.txt",
+      "path": "/Users/user/Documents/Kartoza/timesheet-project/dashboard/assets/webpack_bundles/PMODashboard.02f7650a05087751db7a.js.LICENSE.txt"
     },
     "Planner.34ecde9632161333f422.js.LICENSE.txt": {
       "name": "Planner.34ecde9632161333f422.js.LICENSE.txt",
@@ -306,7 +306,7 @@
       "Planner.34ecde9632161333f422.js"
     ],
     "PMODashboard": [
-      "PMODashboard.91d48ea8e4da61b2d463.js"
+      "PMODashboard.02f7650a05087751db7a.js"
     ]
   }
 }

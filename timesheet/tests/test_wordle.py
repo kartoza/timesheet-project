@@ -475,6 +475,16 @@ class TestLeaderCluesHidden(TestCase):
         self.assertFalse(data['clues_hidden'])
         self.assertEqual(board, [('player', 'STANDARD')])
 
+    def test_turning_the_setting_off_treats_the_leader_like_anyone(self):
+        prefs = preferences.TimesheetPreferences
+        prefs.wordle_hide_clues_from_leader = False
+        prefs.save()
+        self.guess(self.player_client, 'standard')
+        data, board = self.board(self.leader_client)
+        self.assertFalse(data['clues_hidden'])
+        self.assertFalse(data['length_hidden'])
+        self.assertEqual(board, [('player', 'STANDARD')])
+
     def test_tied_leaders_both_have_hidden_clues(self):
         self.player.profile.points = 10
         self.player.profile.save()

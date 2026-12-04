@@ -234,6 +234,16 @@ class TimesheetPreferences(Preferences):
         )
     )
 
+    wordle_hide_clues_from_leader = models.BooleanField(
+        default=True,
+        help_text=(
+            'When enabled, the leader of the leaderboard plays the team '
+            'wordle without the clues of the other players, and without '
+            'the word length when leading by a wide margin. Disable it to '
+            'treat the leader like any other player.'
+        )
+    )
+
     erp_timezone = models.CharField(
         max_length=100,
         choices=TIMEZONES,

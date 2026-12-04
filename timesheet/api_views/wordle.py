@@ -152,13 +152,16 @@ def build_state(game, user):
     # The leader of the leaderboard plays without the clues of the others, so
     # only their own guesses are sent while the word is open. Once it is
     # solved the whole board is shown.
-    clues_hidden = bool(game and not game.is_finished and is_leader(user))
+    handicap = preferences.TimesheetPreferences.wordle_hide_clues_from_leader
+    clues_hidden = bool(
+        handicap and game and not game.is_finished and is_leader(user))
     if clues_hidden:
         guesses = [g for g in guesses if g.user_id == user.id]
     # With at least double the points of the player in second place, the
     # leader isn't told how long the word is either.
     length_hidden = bool(
-        active and not game.is_finished and has_wide_lead(user))
+        handicap and active and not game.is_finished
+        and has_wide_lead(user))
     return {
         'active': active,
         'clues_hidden': clues_hidden,
@@ -214,7 +217,8 @@ class WordleGuessView(APIView):
                               'New words come tomorrow.'},
                     status=400
                 )
-            if has_wide_lead(request.user):
+            if (preferences.TimesheetPreferences.wordle_hide_clues_from_leader
+                    and has_wide_lead(request.user)):
                 # Not told the length: any length of a word in the game is
                 # allowed, and a guess of the wrong length is a normal guess
                 # that uses up the day's guess. Rejecting it for free would

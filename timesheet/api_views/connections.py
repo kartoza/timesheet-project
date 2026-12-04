@@ -12,10 +12,24 @@ from timesheet.models.connections import (
     ConnectionsAttempt, ConnectionsGame, ConnectionsPuzzle
 )
 from timesheet.models.profile import Profile
-from timesheet.utils.connections import GROUP_COUNT, GROUP_SIZE
+from timesheet.utils.connections import (
+    DUMMY_WORD_COUNT, GROUP_COUNT, GROUP_SIZE
+)
 from timesheet.utils.games import display_name, user_today
 
 RECENT_PUZZLES_EXCLUDED = 10
+
+
+def pick_dummy_words(puzzle):
+    """Words that belong to no group, borrowed from the other puzzles."""
+    own = {w for group in puzzle.groups for w in group['words']}
+    pool = {
+        w
+        for groups in ConnectionsPuzzle.objects.exclude(id=puzzle.id)
+        .values_list('groups', flat=True)
+        for group in groups for w in group['words']
+    } - own
+    return random.sample(sorted(pool), min(DUMMY_WORD_COUNT, len(pool)))
 
 
 def create_game():
@@ -33,6 +47,7 @@ def create_game():
     puzzle = random.choice(choices)
     groups = puzzle.groups
     words = [w for group in groups for w in group['words']]
+    words += pick_dummy_words(puzzle)
     random.shuffle(words)
     return ConnectionsGame.objects.create(
         puzzle=puzzle, groups=groups, words_order=words

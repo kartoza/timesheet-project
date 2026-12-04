@@ -4,6 +4,7 @@ import re
 
 GROUP_COUNT = 4
 GROUP_SIZE = 4
+DUMMY_WORD_COUNT = 4
 WORD_PATTERN = re.compile(r'^[A-Z]{2,12}$')
 
 

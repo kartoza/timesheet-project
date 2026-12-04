@@ -42,7 +42,8 @@ class ConnectionsGame(models.Model):
     )
     # Copy of the puzzle groups, so later edits don't change a running game.
     groups = models.JSONField()
-    # The 16 words in the shuffled order shown to everyone.
+    # The 16 puzzle words plus a few dummy words that belong to no group, in
+    # the shuffled order shown to everyone.
     words_order = models.JSONField()
     is_finished = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
