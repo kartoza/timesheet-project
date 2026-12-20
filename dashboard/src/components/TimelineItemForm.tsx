@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from "react";
+import moment from "moment";
 import {
   Box, Checkbox, CircularProgress, FormControlLabel, Grid, Modal, TextField, Typography
 } from "@mui/material";
@@ -8,6 +9,7 @@ import TButton from "../loadable/Button";
 import {GroupInterface} from "./TimelinePlanner";
 import TaskAutocomplete from "./TaskAutocomplete";
 import {mapScheduleToItem} from "../utils/schedule_data";
+import {addWorkingDays, countWorkingDays, isWeekend} from "../utils/weekdayAxis";
 
 
 const style = {
@@ -84,8 +86,7 @@ export default function ItemForm(props: ItemFormInterface) {
       if (props.endTime.constructor === Number) {
         _endTime = new Date(props.endTime)
       }
-      // @ts-ignore
-      setDuration( (_endTime - _startTime)  / (1000 * 60 * 60 * 24));
+      setDuration(countWorkingDays(_startTime.valueOf(), _endTime.valueOf()));
     }
     if (props.notes) {
       setNotes(props.notes)
@@ -102,8 +103,8 @@ export default function ItemForm(props: ItemFormInterface) {
   const submitAdd = async () => {
     setIsLoading(true)
     const start = new Date(startTime.toISOString())
-    const endTime = new Date(startTime.getTime())
-    const end = new Date(endTime.setDate(endTime.getDate() + (duration - 1)));
+    // Duration counts weekdays only; the API takes the last day inclusive
+    const end = moment(addWorkingDays(startTime.getTime(), duration)).subtract(1, 'day').toDate()
     const url = '/api/add-schedule/'
     const formData = new FormData();
     formData.append('start_time', '' + start.getTime())
@@ -194,6 +195,7 @@ export default function ItemForm(props: ItemFormInterface) {
                    value={startTime}
                    disabled={isLoading}
                    onChange={(newValue) => setStartTime(newValue)}
+                   shouldDisableDate={(date: Date) => isWeekend(date.getTime())}
                    // renderInput={(params) => <TextField {...params}
                    //                                     label='Start Time'
                    //                                     sx={{width: "100%"}}/>}
@@ -202,7 +204,7 @@ export default function ItemForm(props: ItemFormInterface) {
                <Grid item xs={12}>
                  <TextField
                    id="duration-input"
-                   label="Duration (day)"
+                   label="Duration (working days)"
                    style={{ width: '100%' }}
                    value={duration}
                    disabled={isLoading}

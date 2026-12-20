@@ -4,8 +4,8 @@ import React, {
 import moment from "moment";
 
 import "react-calendar-timeline/lib/Timeline.css";
-import Timeline, {TimelineMarkers, TodayMarker, TimelineHeaders,
-  SidebarHeader, DateHeader} from "react-calendar-timeline";
+import Timeline, {TimelineMarkers, CustomMarker, TimelineHeaders,
+  SidebarHeader, DateHeader, CustomHeader} from "react-calendar-timeline";
 
 import {
   deleteSchedule,
@@ -14,6 +14,7 @@ import {
   updateSchedule,
   mapScheduleToItem
 } from "../utils/schedule_data";
+import {toAxis, fromAxis, fromAxisEnd, isWeekend, addWorkingDays, countWorkingDays, DAY as AXIS_DAY} from "../utils/weekdayAxis";
 import {classifyItem} from "../utils/scheduleItem";
 import {computeUtilisation, Utilisation} from "../utils/utilisation";
 import {
@@ -46,8 +47,8 @@ let keys = {
   itemTitleKey: "title",
   itemDivTitleKey: "title",
   itemGroupKey: "group",
-  itemTimeStartKey: "start",
-  itemTimeEndKey: "end",
+  itemTimeStartKey: "axisStart",
+  itemTimeEndKey: "axisEnd",
   groupLabelKey: "title"
 };
 
@@ -161,7 +162,10 @@ const WEEK = 60 * 60 * 1000 * 24 * 7
 const DEFAULT_TIME_START = moment()
       .startOf("week")
       .valueOf()
-const DEFAULT_TIME_END = DEFAULT_TIME_START + VISIBLE_RANGE
+// Weekends are not drawn, so the visible window is 30 days worth of weekdays on the timeline's axis
+const VISIBLE_AXIS_RANGE = AXIS_DAY * 21
+const rangeFrom = (start: number) => ({start, end: fromAxis(toAxis(start) + VISIBLE_AXIS_RANGE)})
+const DEFAULT_TIME_END = rangeFrom(DEFAULT_TIME_START).end
 
 const stripHtml = (text: string) => {
   if (text && text.includes('<')) {
@@ -169,6 +173,9 @@ const stripHtml = (text: string) => {
   }
   return text;
 }
+
+// Axis timestamp -> whether that column is a Monday
+const isWeekStart = (axisTime: number) => moment(fromAxis(axisTime)).isoWeekday() === 1
 
 const formatItemDate = (time: number) => moment(time).format('ddd, D MMM YYYY')
 
@@ -339,7 +346,7 @@ const TimelinePlanner = forwardRef((props: TimelinePlannerInterface, ref) => {
       if (!itemPassesFilters(item, props.filters)) return false
       if (!searchValue) return true
       return item.info ? item.info.toLowerCase().includes(searchValue) : false
-    })
+    }).map(item => Object.assign({}, item, {axisStart: toAxis(item.start), axisEnd: toAxis(item.end)}))
   }, [timelineItems, props.searchValue, props.filters])
 
   const toggleGroup = useCallback((id) => {
@@ -362,11 +369,11 @@ const TimelinePlanner = forwardRef((props: TimelinePlannerInterface, ref) => {
     },
     goToToday() {
       const start = moment().startOf("week").valueOf()
-      setVisibleTime({start, end: start + VISIBLE_RANGE})
+      setVisibleTime(rangeFrom(start))
     },
     goToDate(time: number) {
       const start = moment(time).startOf("week").valueOf()
-      setVisibleTime({start, end: start + VISIBLE_RANGE})
+      setVisibleTime(rangeFrom(start))
     },
     shiftRange(direction: number) {
       setVisibleTime(current => ({
@@ -534,13 +541,14 @@ const TimelinePlanner = forwardRef((props: TimelinePlannerInterface, ref) => {
       return false;
     }
 
-    saveItemDates(item, dragTime, dragTime + (item.end - item.start))
+    const axisDuration = toAxis(item.end) - toAxis(item.start)
+    saveItemDates(item, fromAxis(dragTime), fromAxisEnd(dragTime + axisDuration))
   };
 
   const handleItemResize = (itemId, time, edge) => {
     const item = findItem(itemId)
     if (!item) return
-    saveItemDates(item, edge === "left" ? time : item.start, edge === "left" ? item.end : time)
+    saveItemDates(item, edge === "left" ? fromAxis(time) : item.start, edge === "left" ? item.end : fromAxisEnd(time))
   };
 
   const handleCanvasClick = (groupId, time, event) => {
@@ -548,7 +556,7 @@ const TimelinePlanner = forwardRef((props: TimelinePlannerInterface, ref) => {
     if (openForm) return
     const group = groups.find(group => group.id === groupId)
     if (!group) return
-    setSelectedTime(new Date(time))
+    setSelectedTime(new Date(fromAxis(time)))
     setScheduleEndTime(null)
     setSelectedItem(null)
     setSelectedTask(null)
@@ -625,15 +633,13 @@ const TimelinePlanner = forwardRef((props: TimelinePlannerInterface, ref) => {
     const hoursPerDayPercentage = item.hoursPerDay ? item.hoursPerDay / 7 * 100 : 100
     let remainingDays = parseInt((remainingHour / 7) + "")
     const countdown:any = []
-    let days = 0;
+    // One cell per visible (week)day of the item
+    const days = countWorkingDays(item.start, item.end)
     if (isNotNullAndNumber(item.first_day) && isNotNullAndNumber(item.last_day)) {
-      days = Math.abs(item.first_day - item.last_day)
       for (let i = item.first_day; i > item.last_day - 1; i--) {
         countdown.push(i)
       }
     } else {
-      days = Math.abs(
-        moment(item.start_time).diff(moment(item.end_time), 'days'))
       for (let i = 0; i < days; i++) {
         countdown.push(remainingDays)
         remainingDays -= 1
@@ -802,8 +808,7 @@ const TimelinePlanner = forwardRef((props: TimelinePlannerInterface, ref) => {
                 isUserRowNote={isUserRowNote}
                 onUpdate={(startTime: Date, notes: string, selectedTask: ItemTaskInterface | null, duration: number, hoursPerDay: number) => {
                   if (selectedItem) {
-                    const endTime = new Date(startTime.getTime())
-                    const end = new Date(endTime.setDate(endTime.getDate() + duration));
+                    const end = new Date(addWorkingDays(startTime.getTime(), duration))
                     const baseId = getBaseScheduleId(selectedItem);
                     trackSave(updateSchedule(
                       baseId ? Number(baseId) : parseInt(selectedItem.id), startTime.getTime(), end.getTime(), notes, selectedTask ? selectedTask.id : null, hoursPerDay)).then((updatedSchedules: any) => {
@@ -866,6 +871,7 @@ const TimelinePlanner = forwardRef((props: TimelinePlannerInterface, ref) => {
       {renderedGroups.length > 0 ?
         <Timeline
           horizontalLineClassNamesForGroup={(group) => group.root ? ["row-root"] : []}
+          verticalLineClassNamesForTime={(start) => isWeekStart(start) ? ['week-start'] : []}
           sidebarWidth={SIDEBAR_WIDTH}
           groups={renderedGroups}
           items={renderedItems}
@@ -883,17 +889,17 @@ const TimelinePlanner = forwardRef((props: TimelinePlannerInterface, ref) => {
             day: 1,
             hour: 1
           }}
-          visibleTimeStart={visibleTime.start}
-          visibleTimeEnd={visibleTime.end}
+          visibleTimeStart={toAxis(visibleTime.start)}
+          visibleTimeEnd={toAxis(visibleTime.start) + VISIBLE_AXIS_RANGE}
           onTimeChange={(start, end, updateScrollCanvas) => {
-            setVisibleTime({start, end})
+            setVisibleTime(rangeFrom(fromAxis(start)))
             updateScrollCanvas(start, end)
           }}
           onItemMove={handleItemMove}
           onItemResize={handleItemResize}
           itemRenderer={itemRenderer}
-          minZoom={60 * 60 * 1000 * 24 * 30}
-          maxZoom={60 * 60 * 1000 * 24 * 30}
+          minZoom={VISIBLE_AXIS_RANGE}
+          maxZoom={VISIBLE_AXIS_RANGE}
           onCanvasClick={handleCanvasClick}>
           <TimelineHeaders className="sticky">
             <SidebarHeader>
@@ -904,21 +910,46 @@ const TimelinePlanner = forwardRef((props: TimelinePlannerInterface, ref) => {
                 )
               }}
             </SidebarHeader>
-            <DateHeader
-                unit="primaryHeader"
-                intervalRenderer={({ getIntervalProps, intervalContext, data }) => {
-                  return <div {...getIntervalProps()} className='DateHeaderContainer' onClick={() => {}}>
-                    <div className='DateHeaderText'>
-                      {intervalContext.intervalText}
+            <CustomHeader unit="day" height={30}>
+              {({headerContext: {intervals}, getRootProps, getIntervalProps}) => {
+                // Group the (weekday-only) day intervals by the real month they stand for
+                const months: {key: string, label: string, left: number, width: number}[] = []
+                intervals.forEach(interval => {
+                  const date = moment(fromAxis(interval.startTime.valueOf()))
+                  const key = date.format('YYYY-MM')
+                  const last = months[months.length - 1]
+                  if (last && last.key === key) {
+                    last.width = interval.left + interval.labelWidth - last.left
+                  } else {
+                    months.push({key, label: date.format('MMMM YYYY'), left: interval.left, width: interval.labelWidth})
+                  }
+                })
+                return <div {...getRootProps()}>
+                  {months.map(month => <div key={month.key} className='DateHeaderContainer'
+                                            style={{position: 'absolute', left: month.left, width: month.width}}>
+                    <div className='DateHeaderText'>{month.label}</div>
+                  </div>)}
+                </div>
+              }}
+            </CustomHeader>
+            <CustomHeader unit="day" height={30}>
+              {({headerContext: {intervals}, getRootProps, getIntervalProps}) => (
+                <div {...getRootProps()}>
+                  {intervals.map(interval => {
+                    const date = moment(fromAxis(interval.startTime.valueOf()))
+                    const weekStart = isWeekStart(interval.startTime.valueOf())
+                    return <div {...getIntervalProps({interval})} className={`rct-dateHeader${weekStart ? ' week-start' : ''}`}>
+                      {date.format('D')}
                     </div>
-                  </div>
-                }} />
-            <DateHeader />
+                  })}
+                </div>
+              )}
+            </CustomHeader>
           </TimelineHeaders>
           <TimelineMarkers>
-            <TodayMarker>
+            {isWeekend(Date.now()) ? null : <CustomMarker date={toAxis(Date.now())}>
               {({styles}) => <div className={'today-marker'} style={{...styles, width: 2}}/>}
-            </TodayMarker>
+            </CustomMarker>}
           </TimelineMarkers>
         </Timeline> : <div className={'planner-empty'}>{props.searchValue ? `No results for "${props.searchValue}"` : (props.filters && hasActiveFilters(props.filters) ? 'Nothing matches the current filters' : 'No Data')}</div>}
     </div>

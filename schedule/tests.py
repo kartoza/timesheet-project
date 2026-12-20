@@ -11,6 +11,7 @@ from schedule.api_views.schedule import (
     calculate_remaining_task_days,
     update_subsequent_schedules,
     update_previous_schedules,
+    _span,
 )
 from timesheet.models import Task, Project
 from schedule.models import UserProjectSlot, Schedule
@@ -91,7 +92,7 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         remaining_task_days = calculate_remaining_task_days(
             self.task, start_time, end_time
         )
-        self.assertEqual(remaining_task_days, 43)
+        self.assertEqual(remaining_task_days, 42)
 
         # Calculate remaining days if the schedule is occurred before the
         # task's last update date and there are existing schedules
@@ -113,7 +114,7 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         remaining_task_days = calculate_remaining_task_days(
             self.task, start_time, end_time
         )
-        self.assertEqual(remaining_task_days, 50)
+        self.assertEqual(remaining_task_days, 48)
 
         # Calculate remaining days if the schedule is occurred after the task's
         # last update date and there are existing schedules
@@ -127,7 +128,7 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         remaining_task_days = calculate_remaining_task_days(
             self.task, start_time, end_time
         )
-        self.assertEqual(remaining_task_days, 35)
+        self.assertEqual(remaining_task_days, 37)
 
     def test_update_subsequent_schedules(self):
         self.assertEqual(Schedule.objects.all().count(), 0)
@@ -156,20 +157,20 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
             new_schedule.start_time,
             self.task.id,
             remaining_task_days -
-            (new_schedule.end_time - new_schedule.start_time).days,
+            _span(new_schedule.start_time, new_schedule.end_time),
             new_schedule
         )
         schedule1 = Schedule.objects.get(id=schedule1.id)
         self.assertEqual(schedule1.first_day_number, 39)
-        self.assertEqual(schedule1.last_day_number, 37)
+        self.assertEqual(schedule1.last_day_number, 39)
 
         schedule2 = Schedule.objects.get(id=schedule2.id)
-        self.assertEqual(schedule2.first_day_number, 36)
-        self.assertEqual(schedule2.last_day_number, 34)
+        self.assertEqual(schedule2.first_day_number, 38)
+        self.assertEqual(schedule2.last_day_number, 36)
 
         schedule3 = Schedule.objects.get(id=schedule3.id)
-        self.assertEqual(schedule3.first_day_number, 33)
-        self.assertEqual(schedule3.last_day_number, 31)
+        self.assertEqual(schedule3.first_day_number, 35)
+        self.assertEqual(schedule3.last_day_number, 33)
 
     def test_update_subsequent_schedules_2(self):
         # Update subsequent schedules when one of the schedules contains
@@ -198,7 +199,7 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
             new_schedule.start_time,
             self.task.id,
             remaining_task_days -
-            (new_schedule.end_time - new_schedule.start_time).days,
+            _span(new_schedule.start_time, new_schedule.end_time),
             new_schedule
         )
         schedule1 = Schedule.objects.get(id=schedule1.id)
@@ -206,12 +207,12 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         self.assertEqual(schedule1.last_day_number, None)
 
         schedule2 = Schedule.objects.get(id=schedule2.id)
-        self.assertEqual(schedule2.first_day_number, 37)
-        self.assertEqual(schedule2.last_day_number, 34)
+        self.assertEqual(schedule2.first_day_number, 39)
+        self.assertEqual(schedule2.last_day_number, 37)
 
         schedule3 = Schedule.objects.get(id=schedule3.id)
-        self.assertEqual(schedule3.first_day_number, 33)
-        self.assertEqual(schedule3.last_day_number, 31)
+        self.assertEqual(schedule3.first_day_number, 36)
+        self.assertEqual(schedule3.last_day_number, 34)
 
     def test_update_previous_schedules(self):
         # Test updates previous schedules if the new schedule is
@@ -243,12 +244,12 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
             [new_schedule.id]
         )
         schedule1 = Schedule.objects.get(id=schedule1.id)
-        self.assertEqual(schedule1.first_day_number, 51)
-        self.assertEqual(schedule1.last_day_number, 49)
+        self.assertEqual(schedule1.first_day_number, 48)
+        self.assertEqual(schedule1.last_day_number, 47)
 
         schedule2 = Schedule.objects.get(id=schedule2.id)
-        self.assertEqual(schedule2.first_day_number, 48)
-        self.assertEqual(schedule2.last_day_number, 46)
+        self.assertEqual(schedule2.first_day_number, 46)
+        self.assertEqual(schedule2.last_day_number, 44)
 
     def test_add_schedule_after_task_last_update(self):
         self.client.force_authenticate(user=self.user)
@@ -281,9 +282,7 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         )
 
         last_day_number = (
-            remaining_task_days - (
-                end_time - start_time
-            ).days
+            remaining_task_days - _span(start_time, end_time)
         )
 
         self.assertEqual(schedule.first_day_number, remaining_task_days)
@@ -316,8 +315,8 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         self.assertEqual(schedule.task.id, self.task.id)
         self.assertEqual(schedule.user_project.id, self.user_project.id)
 
-        self.assertEqual(schedule.first_day_number, 48)
-        self.assertEqual(schedule.last_day_number, 46)
+        self.assertEqual(schedule.first_day_number, 45)
+        self.assertEqual(schedule.last_day_number, 45)
 
     def test_add_note_only_schedule_without_project(self):
         self.client.force_authenticate(user=self.user)
@@ -351,7 +350,7 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         response = self.client.post(url, data)
         prev_schedule = Schedule.objects.get(id=schedule.id)
         schedule = Schedule.objects.get(id=response.data['new']['id'])
-        self.assertEqual(schedule.first_day_number, 43)
+        self.assertEqual(schedule.first_day_number, 42)
         self.assertIsNone(prev_schedule.first_day_number)
 
     def test_update_schedule_after_task_last_update(self):
@@ -372,7 +371,7 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         schedule = Schedule.objects.get(id=schedule.id)
         self.assertEqual(schedule.first_day_number, 42)
-        self.assertEqual(schedule.last_day_number, 36)
+        self.assertEqual(schedule.last_day_number, 38)
 
         new_schedule = self.create_schedule(
             start_time=datetime(2023, 1, 2, tzinfo=utc),
@@ -391,7 +390,7 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         self.assertEqual(new_schedule.last_day_number, 38)
         old_schedule = Schedule.objects.get(id=schedule.id)
         self.assertEqual(old_schedule.first_day_number, 37)
-        self.assertEqual(old_schedule.last_day_number, 31)
+        self.assertEqual(old_schedule.last_day_number, 33)
 
     def test_update_schedule_before_task_last_update(self):
         # Task last update = 01/01/2023
@@ -417,14 +416,14 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         response = self.client.put(url, data)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         schedule = Schedule.objects.get(id=schedule.id)
-        self.assertEqual(schedule.first_day_number, 46)
+        self.assertEqual(schedule.first_day_number, 44)
         self.assertEqual(schedule.last_day_number, 43)
         schedule2 = Schedule.objects.get(id=schedule_2.id)
-        self.assertEqual(schedule2.first_day_number, 49)
-        self.assertEqual(schedule2.last_day_number, 47)
+        self.assertEqual(schedule2.first_day_number, 47)
+        self.assertEqual(schedule2.last_day_number, 45)
         schedule_3 = Schedule.objects.get(id=schedule_3.id)
         self.assertEqual(schedule_3.first_day_number, 42)
-        self.assertEqual(schedule_3.last_day_number, 40)
+        self.assertEqual(schedule_3.last_day_number, 41)
 
         data = {
             'schedule_id': schedule.id,
@@ -440,7 +439,7 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         self.assertEqual(schedule2.last_day_number, 49)
         schedule_3 = Schedule.objects.get(id=schedule_3.id)
         self.assertEqual(schedule_3.first_day_number, 45)
-        self.assertEqual(schedule_3.last_day_number, 43)
+        self.assertEqual(schedule_3.last_day_number, 44)
 
     def test_delete_schedule_after_last_task_update(self):
         self.client.force_authenticate(user=self.user)
@@ -462,8 +461,8 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         }
         response = self.client.post(add_url, data)
         new_schedule = Schedule.objects.get(id=response.data['new']['id'])
-        self.assertEqual(new_schedule.first_day_number, 39)
-        self.assertEqual(new_schedule.last_day_number, 37)
+        self.assertEqual(new_schedule.first_day_number, 40)
+        self.assertEqual(new_schedule.last_day_number, 38)
 
         response = self.client.post(
             delete_url, {
@@ -505,15 +504,15 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         }
         response = self.client.post(add_url, data)
         new_schedule = Schedule.objects.get(id=response.data['new']['id'])
-        self.assertEqual(new_schedule.first_day_number, 44)
-        self.assertEqual(new_schedule.last_day_number, 41)
+        self.assertEqual(new_schedule.first_day_number, 43)
+        self.assertEqual(new_schedule.last_day_number, 42)
 
         schedule3 = Schedule.objects.get(id=schedule3.id)
-        self.assertEqual(schedule3.first_day_number, 40)
-        self.assertEqual(schedule3.last_day_number, 35)
+        self.assertEqual(schedule3.first_day_number, 41)
+        self.assertEqual(schedule3.last_day_number, 38)
         schedule2 = Schedule.objects.get(id=schedule2.id)
-        self.assertEqual(schedule2.first_day_number, 50)
-        self.assertEqual(schedule2.last_day_number, 45)
+        self.assertEqual(schedule2.first_day_number, 47)
+        self.assertEqual(schedule2.last_day_number, 44)
 
         response = self.client.post(
             delete_url, {
@@ -523,9 +522,9 @@ class TestCalculateRemainingTaskDays(ScheduleTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         schedule3 = Schedule.objects.get(id=schedule3.id)
         self.assertEqual(schedule3.first_day_number, 42)
-        self.assertEqual(schedule3.last_day_number, 37)
+        self.assertEqual(schedule3.last_day_number, 39)
         schedule2 = Schedule.objects.get(id=schedule2.id)
-        self.assertEqual(schedule2.first_day_number, 48)
+        self.assertEqual(schedule2.first_day_number, 46)
         self.assertEqual(schedule2.last_day_number, 43)
 
     def test_delete_note_only_schedule(self):

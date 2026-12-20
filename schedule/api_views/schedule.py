@@ -29,6 +29,40 @@ def _naive(date_obj):
     )
 
 
+def _to_date(date_obj):
+    # Only aware datetimes need converting; _naive would shift naive ones
+    if getattr(date_obj, 'tzinfo', None):
+        date_obj = _naive(date_obj)
+    return date_obj.date() if isinstance(date_obj, datetime) else date_obj
+
+
+def _working_days(start_time, end_time):
+    """Number of weekdays (Mon-Fri) from start_time to end_time, inclusive."""
+    start_date = _to_date(start_time)
+    end_date = _to_date(end_time)
+    days = 0
+    while start_date <= end_date:
+        if start_date.weekday() < 5:
+            days += 1
+        start_date += timedelta(days=1)
+    return days
+
+
+def _next_weekday(date_obj):
+    """Moves a Saturday or Sunday forward to the following Monday."""
+    while date_obj.weekday() >= 5:
+        date_obj += timedelta(days=1)
+    return date_obj
+
+
+def _span(start_time, end_time):
+    """
+    Weekdays a schedule spans after its first day; the weekday-only equivalent
+    of (end_time - start_time).days. Weekends do not count down a task.
+    """
+    return _working_days(start_time, end_time) - 1
+
+
 def update_countdown(task: Task, hours=7):
     current_year = date.today().year
     start_date = date(current_year, 1, 1)
@@ -52,9 +86,7 @@ def update_countdown(task: Task, hours=7):
         start_time = _naive(schedule.start_time)
         end_time = _naive(schedule.end_time)
         schedule.first_day_number = remaining_days
-        remaining_days -= ((
-                                   end_time - start_time
-                           ).days - 1)
+        remaining_days -= _span(start_time, end_time) - 1
         remaining_days -= 1
         schedule.last_day_number = remaining_days
         schedule.save()
@@ -70,9 +102,7 @@ def update_countdown(task: Task, hours=7):
         start_time = _naive(schedule.start_time)
         end_time = _naive(schedule.end_time)
         schedule.first_day_number = remaining_days
-        remaining_days += ((
-                                   end_time - start_time
-                           ).days - 1)
+        remaining_days += _span(start_time, end_time) - 1
         remaining_days += 1
         schedule.last_day_number = remaining_days
         schedule.save()
@@ -105,12 +135,14 @@ def calculate_remaining_task_days(
     # remaining task day = int(100 / 7) = 14
     remaining_task_day = int(remaining_task_time / hours_per_day)
 
+    # A day number belongs to a weekday, so a schedule starting (or a task
+    # updated) on a weekend counts from the following Monday
     start_time = _naive(start_time)
     if end_time:
         end_time = _naive(end_time)
-    last_task_update = _naive(last_task_update)
+    last_task_update = _next_weekday(_naive(last_task_update))
 
-    if start_time < last_task_update:
+    if _next_weekday(start_time) < last_task_update:
         # Calculate previous schedules before last_task_update and
         # after the new schedule start_time
         previous_schedules_before_update = Schedule.objects.filter(
@@ -132,18 +164,18 @@ def calculate_remaining_task_days(
                     prev_end_time <
                     last_task_update
             ):
-                remaining_task_day += (
-                                              prev_end_time - prev_start_time
-                                      ).days + 1
+                remaining_task_day += _working_days(
+                    prev_start_time, prev_end_time
+                )
             else:
-                remaining_task_day += (
-                        last_task_update - prev_start_time
-                ).days
+                remaining_task_day += _working_days(
+                    prev_start_time, last_task_update - timedelta(days=1)
+                )
         if end_time > last_task_update:
             end_time = last_task_update
         return (
                 remaining_task_day +
-                (end_time - start_time).days +
+                _span(start_time, end_time) +
                 (1 if end_time < last_task_update else 0)
         )
     else:
@@ -163,13 +195,13 @@ def calculate_remaining_task_days(
             prev_end_time = _naive(previous_schedule.end_time)
             prev_start_time = _naive(previous_schedule.start_time)
             if prev_start_time > last_task_update:
-                remaining_task_day -= (
-                                              prev_end_time - prev_start_time
-                                      ).days + 1
+                remaining_task_day -= _working_days(
+                    prev_start_time, prev_end_time
+                )
             elif prev_start_time <= last_task_update:
-                remaining_task_day -= (
-                                              prev_end_time - last_task_update
-                                      ).days + 1
+                remaining_task_day -= _working_days(
+                    last_task_update, prev_end_time
+                )
         return remaining_task_day
 
 
@@ -202,10 +234,10 @@ def update_previous_schedules(
             prev_schedule.last_day_number = first_day
 
             # Calculate the duration of the current previous schedule
-            duration = (
-                    prev_schedule.end_time -
-                    prev_schedule.start_time
-            ).days
+            duration = _span(
+                prev_schedule.start_time,
+                prev_schedule.end_time
+            )
 
             # Update the first_day value for the next
             # previous schedule in the loop
@@ -253,9 +285,9 @@ def update_subsequent_schedules(start_time,
         for sub_schedule in sub_schedules:
             sub_schedule.first_day_number = last_day_number - 1
             last_day_number = (
-                    (last_day_number - 1) - (
-                    sub_schedule.end_time - sub_schedule.start_time
-            ).days
+                    (last_day_number - 1) - _span(
+                        sub_schedule.start_time, sub_schedule.end_time
+                    )
             )
             sub_schedule.last_day_number = last_day_number
             sub_schedule.save()
@@ -595,7 +627,7 @@ class UpdateSchedule(APIView):
             )
 
             last_day_number = (
-                    remaining_task_days - (end_time - start_time).days
+                    remaining_task_days - _span(start_time, end_time)
             )
 
             schedule.first_day_number = remaining_task_days
@@ -707,7 +739,7 @@ class AddSchedule(APIView):
         )
 
         last_day_number = (
-            remaining_task_days - (end_time - start_time).days
+            remaining_task_days - _span(start_time, end_time)
         )
 
         schedule = Schedule.objects.create(

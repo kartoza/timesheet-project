@@ -269,3 +269,16 @@
 .utilisation-over {
   background: #d9534f;
 }
+
+// The timeline runs on a weekday-only axis (see utils/weekdayAxis), so the library's
+// own weekend shading lands on real weekdays
+.react-calendar-timeline .rct-vertical-lines .rct-vl.rct-day-6,
+.react-calendar-timeline .rct-vertical-lines .rct-vl.rct-day-0 {
+  background: transparent;
+}
+
+// Separates weeks, now that there is no weekend gap between them
+.react-calendar-timeline .rct-vertical-lines .rct-vl.week-start,
+.react-calendar-timeline .rct-dateHeader.week-start {
+  border-left: 3px solid rgb(58 84 137 / 0.52);
+}
