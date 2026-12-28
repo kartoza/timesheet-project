@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
+from core.sentry import monitor_cron
 from timesheet.models.project import Project
 from timesheet.models.project_member import ProjectMember
 from timesheet.models.user_project import UserProject
@@ -39,9 +40,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        pmo_user = self._resolve_user(options['user'])
-        self._sync_pmo(pmo_user)
-        self._sync_per_user()
+        # Keep the schedule in step with the production crontab.
+        with monitor_cron('update-erp-data', '0 */6 * * *', max_runtime=60):
+            pmo_user = self._resolve_user(options['user'])
+            self._sync_pmo(pmo_user)
+            self._sync_per_user()
 
     def _resolve_user(self, username):
         if not username:

@@ -1,0 +1,3 @@
+"use strict";;!function(){try{var e="undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof globalThis?globalThis:"undefined"!=typeof self?self:{},n=(new e.Error).stack;n&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[n]="0eb25f87-c9f1-4872-89c4-1fbf0361489b",e._sentryDebugIdIdentifier="sentry-dbid-0eb25f87-c9f1-4872-89c4-1fbf0361489b")}catch(e){}}();
+"use strict";(globalThis.webpackChunkdashboard||=[]).push([[4865],{84865(a,h,s){s.r(h);var d=s(20561),r=s(74848);const c=(0,d.A)((0,r.jsx)("path",{d:"m18 3-3 3V3H9C6.24 3 4 5.24 4 8h5v3h6V8l3 3h2V3zM9 13v7c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-7z"}),"Hardware");s.d(h,["default",0,c])}}]);
+//# debugId=0eb25f87-c9f1-4872-89c4-1fbf0361489b

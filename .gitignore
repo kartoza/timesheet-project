@@ -138,3 +138,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 *.djcache
+
+# Uploaded to Sentry, never served
+dashboard/assets/webpack_bundles/*.map

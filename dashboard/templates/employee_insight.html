@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
     {% load render_bundle from webpack_loader %}
+    {% load sentry_config %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="user-id" content="{% if user_id %}{{ user_id|escapejs }}{% else %}{% endif %}">
+    {% sentry_config %}
     <title>Insight</title>
     <link rel="icon" href="/static/default-favicon.ico">
 

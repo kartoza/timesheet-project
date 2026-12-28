@@ -13,13 +13,13 @@ const statsFilename = './webpack-stats.json';
 let conf = {
   context: __dirname,
   entry: {
-      App: ['./src/index.tsx'],
-      Space: ['./src/Space.tsx'],
-      Summary: ['./src/Summary.tsx'],
-      PublicSummary: ['./src/PublicSummary.tsx'],
-      EmployeeInsight: ['./src/EmployeeInsight.tsx'],
-      Planner: ['./src/Planner.tsx'],
-      PMODashboard: ['./src/PMODashboard.tsx'],
+      App: ['./src/instrument.ts', './src/index.tsx'],
+      Space: ['./src/instrument.ts', './src/Space.tsx'],
+      Summary: ['./src/instrument.ts', './src/Summary.tsx'],
+      PublicSummary: ['./src/instrument.ts', './src/PublicSummary.tsx'],
+      EmployeeInsight: ['./src/instrument.ts', './src/EmployeeInsight.tsx'],
+      Planner: ['./src/instrument.ts', './src/Planner.tsx'],
+      PMODashboard: ['./src/instrument.ts', './src/PMODashboard.tsx'],
   },
   output: {
     path: path.resolve('./assets/webpack_bundles/'),
@@ -90,5 +90,8 @@ if (isDev) {
     conf['plugins'].push(
         new ReactRefreshWebpackPlugin({ overlay: false })
     )
+} else {
+    // `make build-frontend` uploads the maps to Sentry, then deletes them.
+    conf['devtool'] = 'hidden-source-map';
 }
 module.exports = conf;
