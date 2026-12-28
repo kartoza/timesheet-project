@@ -1,4 +1,5 @@
 import React from 'react';
+import { captureReactException } from '@sentry/react';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props: any) {
@@ -12,7 +13,7 @@ export default class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    // You can also log the error to an error reporting service
+    captureReactException(error, errorInfo);
     console.error(error, errorInfo);
   }
 

@@ -1,0 +1,3 @@
+"use strict";;!function(){try{var e="undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof globalThis?globalThis:"undefined"!=typeof self?self:{},n=(new e.Error).stack;n&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[n]="97d8479b-1f30-48bc-bdfe-ba451138c3e2",e._sentryDebugIdIdentifier="sentry-dbid-97d8479b-1f30-48bc-bdfe-ba451138c3e2")}catch(e){}}();
+"use strict";(globalThis.webpackChunkdashboard||=[]).push([[5629],{55629(h,c,a){a.r(c);var s=a(20561),t=a(74848);const d=(0,s.A)((0,t.jsx)("path",{d:"M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2m0 16H8V7h11z"}),"ContentCopy");a.d(c,["default",0,d])}}]);
+//# debugId=97d8479b-1f30-48bc-bdfe-ba451138c3e2
