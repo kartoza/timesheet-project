@@ -7,6 +7,8 @@ from preferences.models import Preferences
 
 import pytz
 
+from timesheet.fields import EncryptedTextField
+
 TIMEZONES = tuple(zip(pytz.all_timezones, pytz.all_timezones))
 FIXED_PMO_STATUS_KEYS = {
     'on_track',
@@ -205,9 +207,9 @@ class TimesheetPreferences(Preferences):
         (5, '5 - Hardest: rare words'),
     ]
 
-    admin_token = models.CharField(
-        max_length=200,
-        default=''
+    admin_token = EncryptedTextField(
+        default='',
+        blank=True
     )
 
     erp_admin_user = models.ForeignKey(

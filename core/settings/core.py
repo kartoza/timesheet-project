@@ -201,6 +201,13 @@ ERPNEXT_TOKEN = os.getenv('ERPNEXT_TOKEN', '')
 ERPNEXT_SITE_LOCATION = os.getenv('ERPNEXT_SITE_LOCATION',
                                   'https://erp.kartoza.com')
 
+# Encrypts the ERPNext credentials in the database, comma separated with the
+# newest key first. Every process that uses the database needs the same keys.
+FIELD_ENCRYPTION_KEYS = [
+    key.strip()
+    for key in os.getenv('FIELD_ENCRYPTION_KEYS', '').split(',') if key.strip()
+]
+
 ERPNEXT_OAUTH_CLIENT_ID = os.getenv('ERPNEXT_OAUTH_CLIENT_ID', '')
 ERPNEXT_OAUTH_CLIENT_SECRET = os.getenv('ERPNEXT_OAUTH_CLIENT_SECRET', '')
 ERPNEXT_OAUTH_REDIRECT_URI = os.getenv('ERPNEXT_OAUTH_REDIRECT_URI', 'http://localhost:8080/api/erpnext-oauth/callback/')

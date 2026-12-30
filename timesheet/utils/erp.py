@@ -856,7 +856,6 @@ def push_timesheet_to_erp(queryset: Timelog.objects, user: get_user_model()):
 
     url = f'{settings.ERPNEXT_SITE_LOCATION}/api/resource/Timesheet'
     headers = get_auth_headers(user=user)
-    logger.error(headers)
 
     submitted_timelogs = []
     for key, value in timelogs.items():

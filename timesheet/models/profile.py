@@ -6,6 +6,8 @@ from django.utils import timezone
 
 import pytz
 
+from timesheet.fields import EncryptedTextField
+
 TIMEZONES = tuple(zip(pytz.all_timezones, pytz.all_timezones))
 
 
@@ -37,14 +39,12 @@ class Profile(models.Model):
         on_delete=models.CASCADE
     )
 
-    api_secret = models.CharField(
-        max_length=128,
+    api_secret = EncryptedTextField(
         null=True,
         blank=True
     )
 
-    api_key = models.CharField(
-        max_length=128,
+    api_key = EncryptedTextField(
         null=True,
         blank=True
     )
@@ -82,12 +82,12 @@ class Profile(models.Model):
         blank=True
     )
 
-    erpnext_oauth_access_token = models.TextField(
+    erpnext_oauth_access_token = EncryptedTextField(
         null=True,
         blank=True
     )
 
-    erpnext_oauth_refresh_token = models.TextField(
+    erpnext_oauth_refresh_token = EncryptedTextField(
         null=True,
         blank=True
     )
