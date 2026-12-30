@@ -15,9 +15,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
 
 urlpatterns = [
+    # Accounts are matched to ERPNext by email, so users cannot change it here.
+    path('accounts/email/', RedirectView.as_view(pattern_name='manage')),
     path('accounts/', include('allauth.urls')),
     path('admin/', admin.site.urls),
     path('', include('dashboard.urls')),

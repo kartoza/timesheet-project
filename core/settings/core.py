@@ -240,6 +240,7 @@ SITE_ID = 1
 LOGIN_REDIRECT_URL = '/'
 
 EMAIL_BACKEND = 'core.email_backend.ResendBackend'
+ACCOUNT_ADAPTER = 'core.adapter.AccountAdapter'
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 
 DBBACKUP_STORAGE_OPTIONS = {'location': 'backups'}

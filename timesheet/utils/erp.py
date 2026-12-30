@@ -113,6 +113,14 @@ def get_auth_headers(user=None, erpnext_token=None, bearer_token=None):
     return {'Authorization': f'token {erpnext_token}'}
 
 
+def has_erp_credentials(user) -> bool:
+    """Whether the user can act in ERPNext as themselves.
+
+    Without this, get_auth_headers falls back to the shared ERPNEXT_TOKEN.
+    """
+    return bool(get_valid_oauth_token(user) or user.profile.token)
+
+
 def retry_operation(func):
     """Decorator: retry up to 5 times on SQLite 'database is locked' errors."""
     def wrapper(*args, **kwargs):
@@ -134,6 +142,8 @@ def check_erp_project_access(user) -> None:
 
     Raises ERPAuthError, ERPPermissionError, or ERPSyncError on failure.
     """
+    if not has_erp_credentials(user):
+        raise ERPAuthError('No ERPNext credentials for this user.')
     url = (
         f'{settings.ERPNEXT_SITE_LOCATION}/api/resource/Project'
         '?limit_page_length=1&fields=["name"]'
