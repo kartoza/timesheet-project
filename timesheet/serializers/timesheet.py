@@ -3,10 +3,12 @@ import html2text
 
 from rest_framework import serializers
 from timesheet.models import Timelog, ProjectLink
+from timesheet.utils.sanitize import sanitize_html
 from timesheet.utils.time import localize_and_convert_to_erp_timezone
 
 
 class TimelogSerializer(serializers.ModelSerializer):
+    description = serializers.SerializerMethodField()
     owner = serializers.SerializerMethodField()
     project_name = serializers.SerializerMethodField()
     project_active = serializers.SerializerMethodField()
@@ -30,6 +32,10 @@ class TimelogSerializer(serializers.ModelSerializer):
     employee_name = serializers.SerializerMethodField()
     employee = serializers.SerializerMethodField()
     total_children = serializers.SerializerMethodField()
+
+    def get_description(self, obj: Timelog):
+        # The dashboard renders this as HTML, and older rows were stored as is.
+        return sanitize_html(obj.description)
 
     def get_project_active(self, obj: Timelog):
         if obj.task and obj.task.project:

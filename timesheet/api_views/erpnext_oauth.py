@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 import requests
 from django.conf import settings
-from django.contrib.auth import get_user_model, login
+from django.contrib.auth import login
 from django.shortcuts import redirect
 from django.utils import timezone
 from rest_framework import status
@@ -14,7 +14,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-User = get_user_model()
+from timesheet.utils.accounts import get_or_create_erpnext_user
 
 logger = logging.getLogger(__name__)
 
@@ -270,25 +270,13 @@ class ERPNextOAuthLoginCallbackView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Find or create Django user
-        try:
-            # User can already be created because:
-            # - User has logged in previously
-            # - User object has been created without 
-            #   first name and last name when pulling 
-            #   project members
-            user = User.objects.get(email=email)
-            user.username = email
-            user.first_name = profile_data.get('given_name', '')
-            user.last_name = profile_data.get('family_name', '')
-            user.save()
-        except User.DoesNotExist:
-            user = User.objects.create_user(
-                username=email,
-                email=email,
-                first_name=profile_data.get('given_name', ''),
-                last_name=profile_data.get('family_name', ''),
-            )
+        # The user may already exist from an earlier login, or as a stub that
+        # was created when pulling project members.
+        user = get_or_create_erpnext_user(
+            email,
+            first_name=profile_data.get('given_name') or '',
+            last_name=profile_data.get('family_name') or '',
+        )
 
         # Store OAuth tokens on profile
         profile = user.profile

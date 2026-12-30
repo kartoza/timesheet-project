@@ -224,8 +224,8 @@ class TestOnlineUserApiView(TestCase):
         self.client = Client()
 
     def test_get_timesheet_list(self):
-        logged_in = self.client.login(
-            username=self.user.username, password='password')
+        self.client.login(
+            username=self.timesheet.user.username, password='password')
         response = self.client.get(
             '/api/timesheet/'
         )

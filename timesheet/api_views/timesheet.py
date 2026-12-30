@@ -3,12 +3,12 @@ from datetime import timedelta, datetime
 import pytz
 from bs4 import BeautifulSoup
 
-from django.contrib.auth import get_user_model
 from django.db.models import Q
-from django.http import Http404, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, viewsets, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.views import APIView
 from rest_framework.authentication import TokenAuthentication, SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -20,12 +20,14 @@ from drf_spectacular.types import OpenApiTypes
 from timesheet.models import Timelog, Task, Activity, Project
 from timesheet.serializers.timesheet import TimelogSerializer
 from timesheet.utils.erp import (
+    has_erp_credentials,
     push_timesheet_to_erp,
     pull_timesheets_from_erp,
     ERPAuthError,
     ERPPermissionError,
     ERPSyncError,
 )
+from timesheet.utils.sanitize import sanitize_html
 from timesheet.utils.time import convert_time_to_user_timezone
 from timesheet.utils.timelogs import split_timelog_by_description
 
@@ -41,6 +43,11 @@ def remove_empty_paragraphs(html):
         if not p.get_text(strip=True):
             p.decompose()
     return str(soup)
+
+
+def clean_description(html):
+    """Prepare a submitted description for storage."""
+    return sanitize_html(remove_empty_paragraphs(html))
 
 
 class UserSerializer(serializers.Serializer):
@@ -86,6 +93,22 @@ class TimesheetSerializer(serializers.ModelSerializer):
             'is_paused'
         ]
 
+    def validate_user(self, value):
+        user_id = value.get('id')
+        if user_id is not None and user_id != self.context['request'].user.id:
+            raise PermissionDenied('You can only log time for yourself.')
+        return value
+
+    def validate_parent(self, value):
+        if value and value.user_id != self.context['request'].user.id:
+            raise serializers.ValidationError('Parent time log not found.')
+        return value
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['description'] = sanitize_html(data['description'])
+        return data
+
     def update(self, instance: Timelog, validated_data):
         editing = self.get_editing(instance)
         if instance.end_time and not editing:
@@ -99,7 +122,7 @@ class TimesheetSerializer(serializers.ModelSerializer):
         activity = validated_data.pop('activity')
         raw_description = validated_data.pop('description', None)
         if raw_description is not None:
-            instance.description = remove_empty_paragraphs(raw_description)
+            instance.description = clean_description(raw_description)
         project_data = validated_data.pop('project')
         task_id = task.get('id')
         instance.project = Project.objects.get(
@@ -165,23 +188,18 @@ class TimesheetSerializer(serializers.ModelSerializer):
         return instance
 
     def create(self, validated_data):
-        user = validated_data.pop('user', None)
+        validated_data.pop('user', None)
+        user = self.context['request'].user
         task = validated_data.pop('task')
         project_data = validated_data.pop('project')
         start_time = validated_data.pop('start_time')
         end_time = validated_data.get('end_time', None)
         activity = validated_data.pop('activity')
         raw_description = validated_data.pop('description', '')
-        description = remove_empty_paragraphs(raw_description)
+        description = clean_description(raw_description)
         parent = validated_data.pop('parent', None)
         _timezone = validated_data.pop('timezone', '')
 
-        if not user:
-            if self.context['request'].user.is_anonymous:
-                raise Http404('User not found')
-            user = self.context['request'].user
-        else:
-            user = get_user_model().objects.get(id=user.get('id'))
         task_id = task.get('id')
         project = Project.objects.get(
             id=project_data.get('id')
@@ -251,6 +269,9 @@ class TimesheetModelViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     http_method_names = ['get', 'post', 'put', 'head', 'options']
 
+    def get_queryset(self):
+        return super().get_queryset().filter(user=self.request.user)
+
     @extend_schema(
         summary="Create a new timesheet entry",
         description="""
@@ -258,7 +279,7 @@ Creates a new timesheet entry for tracking time spent on tasks and activities.
 
 **Important notes:**
 - `end_time` is **optional**. If not provided, the timesheet will be created as a running timer.
-- `user` field is optional and will default to the authenticated user if not provided.
+- `user` field is optional and must be the authenticated user when provided.
 - All ID fields (task, project, activity) must be integers.
 
 **Running Timer:**
@@ -495,8 +516,8 @@ class TimeLogDeleteAPIView(APIView):
     )
     def post(self, request):
         timelog_id = request.data.get('id', '')
-        timelog = Timelog.objects.get(
-            id=timelog_id
+        timelog = get_object_or_404(
+            Timelog, id=timelog_id, user=request.user
         )
         if timelog.children.count() > 0:
             new_parent = Timelog.objects.get(
@@ -539,7 +560,9 @@ class TimeLogDeleteAllAPIView(APIView):
                 {'error': 'No timelog IDs provided'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        Timelog.objects.filter(id__in=timelog_ids).delete()
+        Timelog.objects.filter(
+            id__in=timelog_ids, user=request.user
+        ).delete()
         return Response(status=200)
 
 
@@ -688,6 +711,11 @@ class SubmitTimeLogsAPIView(APIView):
         }
     )
     def post(self, request):
+        if not has_erp_credentials(request.user):
+            return JsonResponse(
+                {'error': 'Please connect your ERPNext account first.'},
+                status=403)
+
         unavailable_dates = preferences.TimesheetPreferences.unavailable_dates
 
         if unavailable_dates:
@@ -786,7 +814,7 @@ class PauseTimesheetAPIView(APIView):
         raw_description = request.data.get('description', None)
         description = None
         if raw_description is not None:
-            description = remove_empty_paragraphs(raw_description)
+            description = clean_description(raw_description)
 
         now = convert_time_to_user_timezone(
             timezone.now(), timelog.timezone

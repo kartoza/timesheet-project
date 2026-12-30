@@ -9,12 +9,10 @@
 <body>
 <div class="container">
     <h3>Admin</h3>
-    <form method="post" action="/manage/" class="form">
-        {% csrf_token %}
-        <label>Email</label>
-        <input name="email" type="text" placeholder="Email" value="{{ email }}">
-        <button id="submit" type="submit">Save</button>
-    </form>
+    <div class="form">
+        <label for="email">Email (managed in ERPNext)</label>
+        <input id="email" type="text" value="{{ email }}" readonly>
+    </div>
     <div class="divider">
         <hr/>
     </div>
@@ -103,11 +101,9 @@
     function pullData() {
         let btn = document.getElementById('pull-data');
         let timesheetBtn = document.getElementById('timesheet');
-        let submitBtn = document.getElementById('submit');
         btn.innerHTML = 'Fetching data...';
         btn.disabled = true;
         timesheetBtn.disabled = true;
-        submitBtn.disabled = true;
         fetch('/api/pull-projects/', {
             credentials: 'include',
             method: 'POST', // include, *same-origin, omit
@@ -126,7 +122,6 @@
             btn.innerHTML = 'Pull Data From Erpnext';
             btn.disabled = false;
             timesheetBtn.disabled = false;
-            submitBtn.disabled = false;
         })
     }
 </script>
