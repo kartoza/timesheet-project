@@ -58,6 +58,7 @@ security-deps:
 
 security-django:
 	@echo "\n── Django deploy checks ──────────────────────────────────────────"
+	FIELD_ENCRYPTION_KEYS=$$($(PYTHON) -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())') \
 	$(PYTHON) manage.py check --deploy --settings=core.settings.prod 2>&1 || true
 
 security-frontend:

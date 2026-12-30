@@ -63,3 +63,21 @@ http://localhost:8000/admin/timesheet/task/
 http://localhost:8000/admin/timesheet/userproject/
 http://localhost:8000/admin/pmo_dashboard/businessunit/
 ```
+
+## Credential Encryption
+ERPNext credentials are encrypted in the database. Development works without any setup, but production does not start without `FIELD_ENCRYPTION_KEYS`. Generate a key with
+```
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+Set it for every process that uses the database, including cron jobs, and keep a copy in a password manager. Without the key the credentials are lost and the app cannot load user profiles.
+
+### Changing the Key
+- Put the new key in front of the old one, `FIELD_ENCRYPTION_KEYS=new,old`, and restart the app and cron jobs.
+- Run `python manage.py reencrypt_credentials`.
+- Remove the old key and restart again.
+
+### Lost Key or a Copied Database
+Remove the credentials that cannot be read, then reconnect to ERPNext:
+```
+python manage.py reencrypt_credentials --clear-unreadable
+```

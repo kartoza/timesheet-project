@@ -38,7 +38,6 @@ class TimesheetPreferencesForm(forms.ModelForm):
         fields = '__all__'
         widgets = {
             'map_api_key': forms.PasswordInput(render_value=True),
-            'admin_token': forms.PasswordInput(render_value=True),
         }
 
 

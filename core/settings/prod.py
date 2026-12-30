@@ -1,6 +1,19 @@
 import os
 
+from cryptography.fernet import Fernet
+from django.core.exceptions import ImproperlyConfigured
+
 from .core import *  # noqa
+
+if not FIELD_ENCRYPTION_KEYS:
+    raise ImproperlyConfigured('FIELD_ENCRYPTION_KEYS is required, see docs/setup.md.')
+for _key in FIELD_ENCRYPTION_KEYS:
+    try:
+        Fernet(_key)
+    except ValueError:
+        raise ImproperlyConfigured(
+            'FIELD_ENCRYPTION_KEYS contains an invalid key, see docs/setup.md.'
+        ) from None
 
 DEBUG = False
 
